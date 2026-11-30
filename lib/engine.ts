@@ -69,7 +69,8 @@ export function tick(state: EventState, now: number): StepResult {
     if (g.rsvp !== "pending" || g.opted_out || g.reminders_sent >= max) continue;
     const n = g.reminders_sent + 1;
     const due = reminderDueAt(s, g, n);
-    if (due <= now && due < closes) {
+    // Only while the window is still open: a late timer must never send a reminder at/after close.
+    if (due <= now && due < closes && now < closes) {
       mails.push(mail("reminder", g, g.email, reminderMail(s.event, g, n, max), now));
       g.reminders_sent = n;
       g.last_reminder_at = new Date(now).toISOString();

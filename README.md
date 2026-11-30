@@ -4,8 +4,9 @@ Mesa School of Business · AI with Mihirr Sose · Term 2 mid-term build (Section
 
 A host uploads one Excel guest list per event. The system emails every guest, reads their free-text replies with AI, chases the ones who don't answer, protects the venue capacity, and sends the host **one** `Final headcount` email when the RSVP window closes. It never contacts the caterer: the host reviews the numbers and decides.
 
-- **Live app:** https://basil-brass-rsvp.vercel.app (no login)
-- **Rules & API page:** https://basil-brass-rsvp.vercel.app/docs
+- **Live app:** https://basil-brass-rsvp-liard.vercel.app (no login)
+- **Rules & API page:** https://basil-brass-rsvp-liard.vercel.app/docs
+- **GitHub:** https://github.com/nanthakumarr-create/basil-brass-rsvp
 
 ## How it works (Component Map)
 
@@ -71,23 +72,23 @@ All endpoints return JSON, with no login and no HTML error pages.
 
 ```bash
 # Upload (live): multipart (any field name), raw .xlsx body, or JSON {event, guests}
-curl -F "file=@BasilBrass_Input_Template.xlsx" https://basil-brass-rsvp.vercel.app/api/events
+curl -F "file=@BasilBrass_Input_Template.xlsx" https://basil-brass-rsvp-liard.vercel.app/api/events
 #   invalid → 422 {errors:[{sheet,row,field,message}], emails_sent_to_guests: 0}
 
 # Guest reply (plain HTTP intake). Tolerant field names:
 #   event_id|event|event_code, guest_id|email|from, text|reply|body|message
-curl -X POST https://basil-brass-rsvp.vercel.app/api/reply -H "Content-Type: application/json" \
+curl -X POST https://basil-brass-rsvp-liard.vercel.app/api/reply -H "Content-Type: application/json" \
   -d '{"event_id":"EV-01","guest_id":"G001","text":"Yes, will bring my wife"}'
 
 # Inbound email webhook (email channel): Resend email.received / SendGrid / Mailgun shapes
 POST /api/inbound
 
 # Final headcount (202 while the window is open)
-curl https://basil-brass-rsvp.vercel.app/api/events/EV-01/report
-curl "https://basil-brass-rsvp.vercel.app/api/events/EV-01/report?format=text"
+curl https://basil-brass-rsvp-liard.vercel.app/api/events/EV-01/report
+curl "https://basil-brass-rsvp-liard.vercel.app/api/events/EV-01/report?format=text"
 
 # Whole event in one request: add a "Replies" sheet (guest_id | reply | minute) or ?mode=simulate
-curl -F "file=@full-scenario-with-replies.xlsx" https://basil-brass-rsvp.vercel.app/api/events
+curl -F "file=@full-scenario-with-replies.xlsx" https://basil-brass-rsvp-liard.vercel.app/api/events
 
 GET  /api/events/:id          # state (id = uuid or event code; runs the timer first)
 POST /api/events/:id/advance  # {"minutes":15} | {"to":"next"} | {"to":"close"}
@@ -99,9 +100,9 @@ GET  /api/health
 ## Tests
 
 ```bash
-npm test                                    # 44 unit tests: engine rules + validation (no network)
+npm test                                    # 45 unit tests: engine rules + validation (no network)
 LIVE_AI=1 npx vitest run tests/ai.live.test.ts   # 10 real-Gemini classification checks
-node scripts/e2e.mjs https://basil-brass-rsvp.vercel.app   # 71 end-to-end checks against a deployment
+node scripts/e2e.mjs https://basil-brass-rsvp-liard.vercel.app   # 71 end-to-end checks against a deployment
 ```
 
 Sample files are in `public/samples/`: the official template, a live demo dinner, an all-rules file with replies, an over-capacity file, and the four invalid files (missing sheet, empty guest list, guest with no email, no host email).

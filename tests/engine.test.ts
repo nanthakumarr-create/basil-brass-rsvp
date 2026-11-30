@@ -186,6 +186,14 @@ describe("Reminders and timing", () => {
     expect(tick(s, T0 + 30 * MIN).mails).toHaveLength(0);
     expect(tick(s, T0 + 35 * MIN).mails.filter((m) => m.kind === "reminder")).toHaveLength(1);
   });
+  it("a late timer that wakes up after the close sends no reminder, only the close", () => {
+    // Found on production: reminder due 1 min before close, next timer tick came after close.
+    let s = start(newState(ev({ reminder_gap_minutes: 10, rsvp_window_minutes: 25 }), guests(["G001", true]), SETTINGS, T0), T0).state;
+    s = tick(s, T0 + 10 * MIN).state; // reminder 1
+    const r = tick(s, T0 + 26 * MIN); // reminder 2 was due at 20 (< 25), but we're past close
+    expect(r.mails.map((m) => m.kind)).toEqual(["escalation", "final"]);
+    expect(r.state.guests[0].reminders_sent).toBe(1);
+  });
   it("reply after the window closed is logged but ignored", async () => {
     const r = await run(ev(), guests(["G001", false]), [reply("G001", "yes", 50)], { yes: { status: "attending" } });
     expect(line(r, "G001")).toBe("G001 | NO_REPLY | 0");
