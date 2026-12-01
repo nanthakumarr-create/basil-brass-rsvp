@@ -126,16 +126,17 @@ function parsePositive(raw: unknown, integer: boolean): number | null {
 function readEventSheet(rows: unknown[][]): { values: Record<string, unknown>; extraRows: number; rowNo: number } {
   const nonEmpty = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.some((c) => cell(c) !== ""));
   if (!nonEmpty.length) return { values: {}, extraRows: 0, rowNo: 0 };
-  const first = nonEmpty[0];
   const keys = ["event_id", "event_name", "venue_capacity", "host_email", "reminder_gap_minutes", "rsvp_window_minutes"];
   const isKey = (v: unknown) => keys.some((k) => (ALIASES[k] ?? [k]).includes(norm(v)));
-  // Header row across the top (template) vs. field names down the first column.
-  const keysInFirstRow = first.r.filter(isKey).length;
+  // Header row across the top (template; may sit under a title row) vs. field names down the first column.
+  const headerPos = nonEmpty.findIndex(({ r }) => r.filter(isKey).length >= 2);
   const keysInFirstCol = nonEmpty.filter(({ r }) => isKey(r[0])).length;
-  const looksHorizontal = keysInFirstRow >= 2 || keysInFirstRow >= keysInFirstCol;
-  if (looksHorizontal) {
+  const vertical = headerPos < 0 && keysInFirstCol >= 1;
+  if (!vertical) {
+    const hp = Math.max(0, headerPos);
+    const first = nonEmpty[hp];
     const idx = headerIndex(first.r, keys);
-    const data = nonEmpty.slice(1);
+    const data = nonEmpty.slice(hp + 1);
     const row = data[0];
     const values: Record<string, unknown> = {};
     if (row) for (const k of keys) if (idx[k] !== undefined) values[k] = row.r[idx[k]];
@@ -197,6 +198,9 @@ export function parseWorkbook(wb: XLSX.WorkBook): ParseResult {
       const win = parsePositive(values.rsvp_window_minutes, false);
       if (!code) errors.push({ sheet: sh, row: rowNo, field: "event_id", message: "Event has no event_id." });
       else if (code.length > 40) errors.push({ sheet: sh, row: rowNo, field: "event_id", message: "event_id is too long (max 40 characters)." });
+      else if (/[\/\\\[\]?#%<>"]/.test(code)) errors.push({ sheet: sh, row: rowNo, field: "event_id", message: `event_id "${code}" contains characters that can't be used in an email subject tag (/ \\ [ ] ? # % < > ").` });
+      if (cap !== null && cap > 100_000) errors.push({ sheet: sh, row: rowNo, field: "venue_capacity", message: `venue_capacity ${cap} is not realistic (max 100000).` });
+      if (gap !== null && gap > 60 * 24 * 14) errors.push({ sheet: sh, row: rowNo, field: "reminder_gap_minutes", message: "reminder_gap_minutes is longer than 14 days; that looks like a mistake." });
       if (!host) errors.push({ sheet: sh, row: rowNo, field: "host_email", message: "Event has no host_email, so there is nobody to send the headcount to." });
       else if (!isEmail(host)) errors.push({ sheet: sh, row: rowNo, field: "host_email", message: `host_email "${host}" is not a valid email address.` });
       if (values.venue_capacity === undefined || cell(values.venue_capacity) === "") errors.push({ sheet: sh, row: rowNo, field: "venue_capacity", message: "Event has no venue_capacity." });
@@ -315,20 +319,26 @@ export function parseJsonInput(body: unknown): ParseResult {
   const ev = pickObj("event", "Event", "event_details");
   const gs = pickObj("guests", "Guests", "guest_list");
   const rs = pickObj("replies", "Replies", "responses");
+  // Make every row a flat object of plain values, so odd JSON (null rows, nested values) can't crash the parser.
+  const flat = (x: unknown): Record<string, unknown> =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, v]) => [k, v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : v]))
+      : {};
   const wb = XLSX.utils.book_new();
   if (gs !== undefined) {
-    const arr = Array.isArray(gs) ? gs : [];
+    const arr = (Array.isArray(gs) ? gs : []).map(flat).filter((o) => Object.keys(o).length > 0);
     const ws = arr.length
       ? XLSX.utils.json_to_sheet(arr as Record<string, unknown>[])
       : XLSX.utils.aoa_to_sheet([["guest_id", "name", "email", "vip"]]);
     XLSX.utils.book_append_sheet(wb, ws, "Guests");
   }
   if (ev !== undefined) {
-    const obj = Array.isArray(ev) ? ev[0] ?? {} : ev;
-    const ws = obj && typeof obj === "object" && Object.keys(obj).length ? XLSX.utils.json_to_sheet([obj as Record<string, unknown>]) : XLSX.utils.aoa_to_sheet([]);
+    const obj = flat(Array.isArray(ev) ? ev[0] : ev);
+    const ws = Object.keys(obj).length ? XLSX.utils.json_to_sheet([obj]) : XLSX.utils.aoa_to_sheet([]);
     XLSX.utils.book_append_sheet(wb, ws, "Event");
   }
-  if (Array.isArray(rs) && rs.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rs as Record<string, unknown>[]), "Replies");
+  const rsRows = Array.isArray(rs) ? rs.map(flat).filter((o) => Object.keys(o).length > 0) : [];
+  if (rsRows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rsRows), "Replies");
   return parseWorkbook(wb);
 }
 

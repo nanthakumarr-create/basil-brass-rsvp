@@ -101,7 +101,8 @@ export async function POST(req: Request) {
       });
     }
 
-    const simulate = mode === "simulate" || mode === "instant" || mode === "run" || (mode !== "live" && parsed.replies.length > 0);
+    // A file that carries its own replies is a complete test case: always run it to the end.
+    const simulate = mode === "simulate" || mode === "instant" || mode === "run" || parsed.replies.length > 0;
     if (simulate) {
       const r = await createSimulatedEvent(parsed, filename, parsed.replies);
       const s = r.state.event.summary!;

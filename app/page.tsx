@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { CapacityBar } from "@/components/capacity-bar";
+import { UploadForm } from "@/components/upload-form";
 import { Btn, Card, CardHead, Empty, ErrorNote, PageHead, Pill, Stat } from "@/components/ui";
 import { fmtDateTime, fmtDuration, serverNow } from "@/lib/format";
 import { listEvents, outboxCount, recentRejected, type EventListItem } from "@/lib/queries";
@@ -41,10 +42,34 @@ export default async function EventsPage() {
       )}
 
       <div className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open RSVP windows" value={open.length} sub={open.length ? `${guestsOpen} guests being contacted` : "Nothing collecting right now"} tone={open.length ? "basil" : undefined} />
+        <Stat label="Open RSVP windows" value={open.length} sub={open.length ? `${guestsOpen} ${guestsOpen === 1 ? "guest" : "guests"} being contacted` : "Nothing collecting right now"} tone={open.length ? "basil" : undefined} />
         <Stat label="Waiting on guests" value={awaiting} sub="No reply yet, or being clarified" />
         <Stat label="VIP escalations" value={vipEsc} sub="VIPs who never replied" tone={vipEsc ? "brick" : undefined} />
         <Stat label="Emails handled" value={mails} sub={<Link className="underline decoration-line-2 underline-offset-2 hover:text-ink" href="/outbox">Open the Outbox</Link>} />
+      </div>
+
+      <div className="mb-7 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <Card>
+          <CardHead title="Upload a guest list" hint="Excel file with a “Guests” sheet and an “Event” sheet. Checked first; if anything is wrong, nothing is sent." />
+          <UploadForm compact />
+        </Card>
+        <Card>
+          <CardHead title="What happens next" />
+          <ol className="space-y-3 text-[13px] text-ink-2">
+            {[
+              ["Invitations", "Every guest gets one email with three questions: coming? bringing anyone? dietary needs?"],
+              ["Replies read", "AI reads each free-text reply. Unclear ones get one clarifying email."],
+              ["Chasing", "No reply after the gap → a reminder. Two at most. Declined or “leave me alone” → never emailed again."],
+              ["Close", "Seats go to VIPs first, then reply order. Waitlist told. Silent VIPs escalated to you."],
+              ["Final headcount", "One email to the host. You decide what goes to the caterer."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="display tnum grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line-2 bg-paper text-[12px] text-brass">{i + 1}</span>
+                <span><span className="font-medium text-ink">{t}.</span> {d}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
       </div>
 
       <Card pad={false} className="overflow-hidden">

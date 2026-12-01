@@ -150,3 +150,27 @@ describe("the official school template file", () => {
     expect(r.guests).toEqual([{ row_no: 2, guest_id: "G001", name: "Neha Joshi", email: "neha.joshi@example.com", vip: true }]);
   });
 });
+
+describe("Review fixes (validation)", () => {
+  it("Event sheet with a title row above the header is accepted", () => {
+    const r = parseWorkbookBuffer(workbook({ Guests: [["Guest list"], GUEST_HEADER, GUEST], Event: [["Event details"], [], EVENT_HEADER, EVENT_ROW] }));
+    expect(r.errors).toEqual([]);
+    expect(r.event?.event_code).toBe("EV-01");
+  });
+  it("absurd capacity is rejected, not a crash", () => {
+    const r = parseWorkbookBuffer(workbook({ Guests: [GUEST_HEADER, GUEST], Event: [EVENT_HEADER, ["EV-01", "D", 3000000000, "h@example.com", 15, 45]] }));
+    expect(r.ok).toBe(false);
+    expect(r.errors[0].field).toBe("venue_capacity");
+  });
+  it("event_id with / or [ ] is rejected", () => {
+    const r = parseWorkbookBuffer(workbook({ Guests: [GUEST_HEADER, GUEST], Event: [EVENT_HEADER, ["EV/[01]", "D", 10, "h@example.com", 15, 45]] }));
+    expect(r.errors[0].field).toBe("event_id");
+  });
+  it("JSON with null guest rows and nested values doesn't crash", () => {
+    const r = parseJsonInput({ event: { event_id: "EV-3", venue_capacity: 5, host_email: "h@example.com", reminder_gap_minutes: 1, rsvp_window_minutes: 3 }, guests: [null, { guest_id: "G1", name: { first: "A" }, email: "a@example.com", vip: "No" }, 7] });
+    expect(r.ok).toBe(true);
+    expect(r.guests).toHaveLength(1);
+    const allNull = parseJsonInput({ event: null, guests: [null] });
+    expect(allNull.ok).toBe(false);
+  });
+});

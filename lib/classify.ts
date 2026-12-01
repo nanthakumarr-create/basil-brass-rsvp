@@ -108,16 +108,22 @@ export async function classifyReply(text: string): Promise<ClassifyResult> {
   }
   let lastErr = "";
   const models = [GEMINI_MODEL, GEMINI_BACKUP_MODEL].filter((m, i, a) => m && a.indexOf(m) === i);
+  // Each model gets up to 2 tries; a rate-limit (429) or overload (503) waits briefly before retrying.
   for (const model of models) {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 15_000);
-    try {
-      const raw = await callGemini(model, clean, ctl.signal);
-      return { classification: sanitize(raw), classifier: model };
-    } catch (e) {
-      lastErr = e instanceof Error ? e.message : String(e);
-    } finally {
-      clearTimeout(t);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 15_000);
+      try {
+        const raw = await callGemini(model, clean, ctl.signal);
+        return { classification: sanitize(raw), classifier: model };
+      } catch (e) {
+        lastErr = e instanceof Error ? e.message : String(e);
+        const transient = /HTTP (429|500|503)|aborted|fetch failed/i.test(lastErr);
+        if (!transient) break; // e.g. 404 model retired: go straight to the backup model
+        await new Promise((r) => setTimeout(r, 1200 + Math.random() * 800));
+      } finally {
+        clearTimeout(t);
+      }
     }
   }
   return { classification: ruleClassify(clean), classifier: "rules-fallback", error: lastErr };

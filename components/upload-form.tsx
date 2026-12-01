@@ -21,7 +21,7 @@ interface Result {
   event?: { id: string };
 }
 
-export function UploadForm() {
+export function UploadForm({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -71,13 +71,17 @@ export function UploadForm() {
         tabIndex={0}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
         className={cx(
-          "focus-ring flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors",
+          "focus-ring flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 text-center transition-colors",
+          compact ? "py-6" : "py-10",
           drag ? "border-basil bg-basil-soft/60" : "border-line-2 bg-paper-2/40 hover:border-basil/50 hover:bg-paper-2/70",
         )}
       >
         <input
           ref={input}
           type="file"
+          name="file"
+          id="guest-list-file"
+          aria-label="Guest list Excel file"
           accept=".xlsx,.xls,.xlsm,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           className="hidden"
           onChange={(e) => {
@@ -108,7 +112,7 @@ export function UploadForm() {
           {(
             [
               ["live", "Live", "Email every guest now. Reminders and the close run on the real clock (you can fast-forward on the event page)."],
-              ["simulate", "Instant run", "Run the whole RSVP window in seconds on a virtual clock. Uses a “Replies” sheet if the file has one."],
+              ["simulate", "Instant run", "Run the whole RSVP window in seconds on a virtual clock. A file with a “Replies” sheet always runs this way."],
             ] as const
           ).map(([v, t, d]) => (
             <label key={v} className={cx("flex cursor-pointer gap-3 rounded-lg border p-3 transition-colors", mode === v ? "border-basil bg-basil-soft/50" : "border-line bg-card hover:bg-paper-2/50")}>

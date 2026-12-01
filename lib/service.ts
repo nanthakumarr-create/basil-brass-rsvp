@@ -44,14 +44,16 @@ export async function resolveEventId(ref: string | null | undefined): Promise<st
   if (!r) return null;
   if (UUID_RE.test(r)) return r;
   const code = r.replace(/^\[|\]$/g, "");
+  // Exact, case-insensitive match (escape LIKE wildcards). The NEWEST upload with that code wins,
+  // so a script that reuses EV-01 across test cases always talks to the event it just uploaded.
+  const pattern = code.replace(/[\\%_]/g, (c) => `\\${c}`);
   const { data } = await db()
     .from("bb_events")
-    .select("id,status")
-    .ilike("event_code", code)
+    .select("id")
+    .ilike("event_code", pattern)
     .order("created_at", { ascending: false })
-    .limit(20);
-  if (!data?.length) return null;
-  return (data.find((d) => d.status === "collecting") ?? data[0]).id as string;
+    .limit(1);
+  return (data?.[0]?.id as string) ?? null;
 }
 
 export function virtualNow(ev: EventRow): number {

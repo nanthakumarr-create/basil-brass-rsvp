@@ -244,3 +244,21 @@ describe("Final headcount email format", () => {
     for (const m of r.mails) expect(allowed.has(m.to_email)).toBe(true);
   });
 });
+
+describe("Review fixes", () => {
+  it("a confirmed guest who sends a vague follow-up keeps the seat, no email", async () => {
+    const r = await run(ev(), guests(["G003", false]), [reply("G003", "Yes, coming with my wife", 1), reply("G003", "What's the dress code?", 5)], {
+      "Yes, coming with my wife": { status: "attending", plus_ones: 1 },
+      "What's the dress code?": { status: "unclear", confidence: 0.9 },
+    });
+    expect(line(r, "G003")).toBe("G003 | ATTENDING | 2");
+    expect(mailsTo(r, "G003").map((m) => m.kind)).toEqual(["invite"]);
+  });
+  it("a confirmed guest who clearly cancels is declined", async () => {
+    const r = await run(ev(), guests(["G003", false]), [reply("G003", "yes", 1), reply("G003", "sorry, can't come after all", 5)], {
+      yes: { status: "attending" },
+      "sorry, can't come after all": { status: "declined" },
+    });
+    expect(line(r, "G003")).toBe("G003 | DECLINED | 0");
+  });
+});

@@ -27,8 +27,6 @@ const people = [
 ];
 const guests = (n) => people.slice(0, n).map(([id, name, vip]) => [id, name, `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@example.com`, vip]);
 
-// 1. Same shape as the school template (one guest).
-save("basilbrass-template.xlsx", { Guests: [GH, ["G001", "Neha Joshi", "neha.joshi@example.com", "Yes"]], Event: [EH, ["EV-01", "Annual Client Dinner", 60, "host@example.com", 15, 45]] });
 
 // 2. Live demo: short timings so the whole flow fits in a few minutes.
 save("live-demo-dinner.xlsx", { Guests: [GH, ...guests(8)], Event: [EH, ["EV-07", "Koregaon Park Client Dinner", 10, "host@example.com", 2, 6]] });

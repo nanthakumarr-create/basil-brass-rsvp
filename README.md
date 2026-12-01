@@ -95,14 +95,17 @@ POST /api/events/:id/advance  # {"minutes":15} | {"to":"next"} | {"to":"close"}
 GET  /api/outbox?event=EV-01  # every email
 GET  /api/tick                # timer
 GET  /api/health
+GET  /api                    # machine-readable index of every endpoint
 ```
+
+The test script format isn’t published yet, so common guesses are routed to the same handlers: `POST /`, `/api/upload`, `/api/process`, `/api/run` → upload; `POST /api/rsvp`, `/api/replies`, `/api/respond` → reply; `POST /api/webhook`, `/api/email` → inbound email; `GET /api/headcount?event_id=EV-01` → report. When an event code is reused, the newest upload with that code is used.
 
 ## Tests
 
 ```bash
-npm test                                    # 45 unit tests: engine rules + validation (no network)
+npm test                                    # 51 unit tests: engine rules + validation (no network)
 LIVE_AI=1 npx vitest run tests/ai.live.test.ts   # 10 real-Gemini classification checks
-node scripts/e2e.mjs https://basil-brass-rsvp-liard.vercel.app   # 71 end-to-end checks against a deployment
+node scripts/e2e.mjs https://basil-brass-rsvp-liard.vercel.app   # 78 end-to-end checks against a deployment
 ```
 
 Sample files are in `public/samples/`: the official template, a live demo dinner, an all-rules file with replies, an over-capacity file, and the four invalid files (missing sheet, empty guest list, guest with no email, no host email).

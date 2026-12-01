@@ -30,6 +30,7 @@ const APPLIED: Record<string, string> = {
   unclear_clarification_sent: "Unclear, so one clarifying email was sent.",
   unclear_final_not_attending: "Still unclear after the clarification: counted as not attending.",
   unclear_ignored: "Unclear, but the guest already declined or opted out: not contacted.",
+  unclear_ignored_kept_answer: "Not a new answer; the guest's earlier 'yes' stands. No email sent.",
   ignored_window_closed: "The window had already closed. Logged, not applied.",
 };
 

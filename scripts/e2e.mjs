@@ -197,6 +197,30 @@ console.log("\nReply endpoint errors never crash");
   check("tick endpoint ok", r.status === 200 && r.json?.ok);
 }
 
+console.log("\nRobustness: reused event codes, endpoint aliases, odd inputs");
+{
+  const mk = (cap) => post("/api/events", { event: { event_id: "EV-DUP", event_name: "Dup", venue_capacity: cap, host_email: "host@example.com", reminder_gap_minutes: 5, rsvp_window_minutes: 20 }, guests: [{ guest_id: "D1", name: "D", email: "d1@example.com", vip: "No" }] });
+  const a = await mk(5);
+  const b = await mk(7);
+  const ev = await call("GET", "/api/events/EV-DUP");
+  check("reused code resolves to the NEWEST upload", ev.json?.event?.id === b.json?.event?.id && a.json?.event?.id !== b.json?.event?.id, String(ev.json?.event?.venue_capacity));
+  await post("/api/events/EV-DUP/advance", { to: "close" });
+  const rep = await call("GET", "/api/events/EV-DUP/report");
+  check("report by reused code is the one just closed", rep.status === 200 && rep.json?.ready, String(rep.status));
+  const fd = new FormData();
+  fd.append("file", new Blob([fs.readFileSync(path.join(SAMPLES, "invalid-no-host-email.xlsx"))]), "x.xlsx");
+  const root = await call("POST", "/", fd);
+  check("POST / (alias) reaches the upload handler", root.status === 422 && root.json?.error === "invalid_input", String(root.status));
+  const rs = await post("/api/rsvp", { event_id: "EV-DUP", guest_id: "D1", reply: "yes" });
+  check("POST /api/rsvp (alias) reaches the reply handler", rs.status === 200 && rs.json?.applied_as === "ignored_window_closed", `${rs.status} ${rs.json?.applied_as}`);
+  const idx = await call("GET", "/api");
+  check("GET /api lists endpoints", idx.status === 200 && !!idx.json?.endpoints?.upload);
+  const big = await post("/api/events", { event: { event_id: "EV-BIG", venue_capacity: 3000000000, host_email: "host@example.com", reminder_gap_minutes: 5, rsvp_window_minutes: 20 }, guests: [{ guest_id: "B1", email: "b1@example.com", vip: "No" }] });
+  check("absurd capacity → 422, not 500", big.status === 422, String(big.status));
+  const nul = await post("/api/events", { event: { event_id: "EV-NUL", venue_capacity: 2, host_email: "host@example.com", reminder_gap_minutes: 5, rsvp_window_minutes: 20 }, guests: [null] });
+  check("null guest rows → 422 empty list, not 500", nul.status === 422, String(nul.status));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) {
   console.log("\nFailures:\n" + failures.map((f) => " - " + f).join("\n"));

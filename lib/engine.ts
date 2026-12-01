@@ -171,6 +171,11 @@ export function applyReply(
         // RULE 3 beats RULE 4: never email a guest who declined or opted out.
         return { state: s, mails, replies: [log("unclear_ignored", "Guest already declined or opted out; not contacted again.")], changed: true };
       }
+      if (g.rsvp === "attending") {
+        // A follow-up like "Thanks!" or "What's the dress code?" must not cost a confirmed guest their seat.
+        // Only a clear new answer (yes / no / stop) changes a clear earlier answer.
+        return { state: s, mails, replies: [log("unclear_ignored_kept_answer", "Guest had already said yes; this message didn't change that.")], changed: true };
+      }
       if (!g.clarification_sent) {
         g.clarification_sent = true;
         g.clarification_sent_at = iso;
