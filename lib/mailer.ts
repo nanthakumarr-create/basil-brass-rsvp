@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { Resend } from "resend";
 import { GOOGLE_MAILER_SECRET, GOOGLE_MAILER_URL, MAIL_FROM, MAIL_REDIRECT_TO, isTestAddress, mailMode } from "./config";
 import { db } from "./db";
@@ -92,4 +93,17 @@ export async function deliver(rows: Row[], opts: { simulated?: boolean } = {}) {
     for (let r = queue.shift(); r; r = queue.shift()) await deliverOne(r);
   });
   await Promise.all(workers);
+}
+
+/**
+ * Sends after the HTTP response has gone out (next/server `after`), so API calls answer fast and
+ * Google's ~1-2 s per email never delays a reply, upload or timer step. Outside a request it just awaits.
+ */
+export async function deliverSoon(rows: Row[], opts: { simulated?: boolean } = {}) {
+  if (opts.simulated || !rows.length) return;
+  try {
+    after(() => deliver(rows, opts));
+  } catch {
+    await deliver(rows, opts);
+  }
 }

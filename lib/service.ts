@@ -4,7 +4,7 @@ import { appUrl, defaultSettings } from "./config";
 import { db } from "./db";
 import { validationMail } from "./emails";
 import { applyReply, nextDueAt, start, tick } from "./engine";
-import { deliver } from "./mailer";
+import { deliverSoon } from "./mailer";
 import { findGuest, newState, runSimulation } from "./simulate";
 import type { EventRow, EventState, GuestRow, OutMail, ReplyLog, StepResult } from "./types";
 import type { ParseResult, ParsedReply } from "./validate";
@@ -92,7 +92,7 @@ async function withEvent<T>(
     const { step, result } = fn(s);
     if (!step.changed && !step.mails.length && !step.replies.length) return { result, state: s, mails: [] };
     if (await commit(s, step)) {
-      await deliver(step.mails, { simulated: !!s.event.settings.simulated });
+      await deliverSoon(step.mails, { simulated: !!s.event.settings.simulated });
       return { result, state: { ...step.state, event: { ...step.state.event, version: s.event.version + 1 } }, mails: step.mails };
     }
     await new Promise((r) => setTimeout(r, 60 + Math.random() * 120));
@@ -119,7 +119,7 @@ export async function recordRejectedUpload(parsed: ParseResult, filename: string
       .select("id,kind,to_email,subject,body")
       .single();
     if (row) {
-      await deliver([row]);
+      await deliverSoon([row]);
       hostEmailed = true;
     }
   }
