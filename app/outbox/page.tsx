@@ -50,7 +50,9 @@ export default async function OutboxPage({ searchParams }: PageProps<"/outbox">)
   return (
     <div>
       <PageHead eyebrow={<><span className="rule-brass" /> Every email, in order</>} title="Outbox">
-        {mode === "redirect"
+        {mode === "smart"
+          ? `Live delivery: every email goes to its real recipient. Test addresses (example.com, *.test and similar) are redirected to ${MAIL_REDIRECT_TO ? maskEmail(MAIL_REDIRECT_TO) : "the project inbox"} instead, marked TEST MODE. Guest replies by email are picked up automatically every 30 seconds.`
+          : mode === "redirect"
           ? `Test mode: guest emails go to dummy addresses and are logged here only. Host emails (Final headcount, ESCALATION, rejected uploads) are also delivered to ${MAIL_REDIRECT_TO ? maskEmail(MAIL_REDIRECT_TO) : "the project inbox"}.`
           : mode === "outbox"
             ? "Test mode: emails are logged here only."

@@ -95,7 +95,7 @@ export default function DocsPage() {
             </div>
             <div>
               <dt className="font-medium">Mail mode <span className="font-mono text-[11.5px] text-muted">MAIL_MODE={mailMode()}</span></dt>
-              <dd className="text-muted">Test mode: guest emails logged to the Outbox; host emails delivered to the project owner’s inbox.</dd>
+              <dd className="text-muted">{mailMode() === "smart" ? "Real addresses get the real email (sent from the owner’s Google account). Test addresses such as example.com or *.test are redirected to the owner’s inbox, marked TEST MODE. Guest email replies are read from the inbox every 30 seconds." : "Test mode: guest emails logged to the Outbox; host emails delivered to the project owner’s inbox."}</dd>
             </div>
           </dl>
         </Card>

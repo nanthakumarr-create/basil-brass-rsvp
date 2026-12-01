@@ -24,14 +24,29 @@ function clampNum(n: number, lo: number, hi: number, d: number) {
 
 /**
  * MAIL_MODE
+ *  - smart:    DEFAULT. Real addresses get the real email. Test/dummy addresses (example.com, *.test, ...)
+ *              are redirected to MAIL_REDIRECT_TO (the owner's inbox) with a TEST MODE note on top.
  *  - outbox:   log every email to the Outbox page only.
- *  - redirect: log everything; really deliver host emails (final, escalation, validation)
- *              to MAIL_REDIRECT_TO. Guest emails (dummy addresses) are logged only. DEFAULT.
- *  - live:     deliver every email to its real recipient.
+ *  - redirect: log everything; deliver only host emails, to MAIL_REDIRECT_TO.
+ *  - live:     deliver every email to its real recipient, no redirects.
  */
-export function mailMode(): "outbox" | "redirect" | "live" {
-  return pick(process.env.MAIL_MODE, ["outbox", "redirect", "live"] as const, "redirect");
+export type MailMode = "smart" | "outbox" | "redirect" | "live";
+export function mailMode(): MailMode {
+  return pick(process.env.MAIL_MODE, ["smart", "outbox", "redirect", "live"] as const, "smart");
 }
+
+/** Reserved / dummy domains that must never receive real email (RFC 2606 + common placeholders). */
+export function isTestAddress(email: string): boolean {
+  const d = String(email).toLowerCase().split("@")[1]?.trim() ?? "";
+  if (!d || !d.includes(".")) return true;
+  if (/(^|\.)example\.(com|org|net|edu)$/.test(d)) return true;
+  if (/\.(example|test|invalid|localhost|local)$/.test(d)) return true;
+  return ["test.com", "test.org", "dummy.com", "fake.com", "email.com", "domain.com"].includes(d);
+}
+
+/** Google Apps Script mail bridge (scripts/google-mailer.gs). When set, all mail goes through it. */
+export const GOOGLE_MAILER_URL = process.env.GOOGLE_MAILER_URL || "";
+export const GOOGLE_MAILER_SECRET = process.env.GOOGLE_MAILER_SECRET || "";
 
 export const MAIL_FROM = process.env.MAIL_FROM || "Basil & Brass RSVP <onboarding@resend.dev>";
 export const MAIL_REDIRECT_TO = process.env.MAIL_REDIRECT_TO || "";

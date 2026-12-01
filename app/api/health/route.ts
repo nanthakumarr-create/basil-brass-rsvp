@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { GEMINI_MODEL, defaultSettings, mailMode } from "@/lib/config";
+import { mailTransport } from "@/lib/mailer";
 import { db } from "@/lib/db";
 import { json } from "@/lib/http";
 
@@ -19,7 +20,8 @@ export async function GET() {
     ai_model: GEMINI_MODEL,
     ai_key_present: !!process.env.GEMINI_API_KEY,
     mail_mode: mailMode(),
-    mail_provider_key_present: !!process.env.RESEND_API_KEY,
+    mail_transport: mailTransport(),
+    mail_provider_key_present: mailTransport() !== "none",
     settings: defaultSettings(),
     time: new Date().toISOString(),
   });

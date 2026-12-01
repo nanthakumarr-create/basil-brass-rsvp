@@ -30,7 +30,7 @@ function Wordmark() {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const mode = mailMode();
   const modeText =
-    mode === "live" ? "Live: emails go to real recipients." : mode === "outbox" ? "Test mode: every email is logged to the Outbox only." : "Test mode: guest emails are logged only; host emails go to the project inbox.";
+    mode === "smart" ? "Live: real addresses get real email; test addresses go to the owner's inbox." : mode === "live" ? "Live: emails go to real recipients." : mode === "outbox" ? "Test mode: every email is logged to the Outbox only." : "Test mode: guest emails are logged only; host emails go to the project inbox.";
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="min-h-full">
