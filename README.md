@@ -124,5 +124,5 @@ Stack: Next.js 16 (App Router) on Vercel · Supabase Postgres · Gemini (`gemini
 
 ## Known limits
 
-- **Inbound email isn't wired to a real mailbox.** Real email replies need a verified domain for receiving. `/api/inbound` is built and tested with webhook payloads, but no domain is connected, so in the demo guest replies come through `POST /api/reply` or the "Reply as a guest" box.
+- **Email runs through the owner's Google account** (Apps Script bridge in `scripts/google-mailer.gs`, `MAIL_MODE=smart`). Real addresses get real email; test addresses (example.com, *.test, ...) are redirected to the owner's inbox marked TEST MODE. Guest email replies are read from that inbox every 30 s by `/api/tick`. Google's limit is about 1,500 emails a day.
 - **Gemini 2.5 Flash** (the usual default) is closed to new API keys ("no longer available to new users"), so the app uses `gemini-3.8-flash`.
